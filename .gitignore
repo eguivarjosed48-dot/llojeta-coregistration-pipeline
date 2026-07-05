@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# UV
+uv.lock
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Jupytext (keep .py, ignore .ipynb if using pair)
+# *.ipynb  # uncomment if only versioning .py
+
+# Data (large files)
+data/raw/*
+data/processed/*
+data/masks/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/masks/.gitkeep
+
+# GeoTIFF and large rasters
+*.tif
+*.tiff
+*.dem
+*.las
+*.zip
+
+# GIS auxiliaries
+*.aux.xml
+*.ovr
+*.tfw
+
+# Local config (sensitive paths)
+config/settings.local.yaml
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+
+# OS
+Thumbs.db

@@ -1,0 +1,35 @@
+# Llojetta Coregistration Pipeline - Local Configuration Example
+# Copy this file to config/settings.local.yaml and adjust paths
+# This file is GITIGNORED - never commit local paths
+
+# --- MACBOOK (Google Drive File Stream) ---
+# paths:
+#   raw_rasters_rel: "/Users/eguivar/Library/CloudStorage/GoogleDrive-eguivar.jose.d48@gmail.com/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/raw"
+#   processed_data_rel: "/Users/eguivar/Library/CloudStorage/GoogleDrive-eguivar.jose.d48@gmail.com/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/processed"
+#   outputs_rel: "/Users/eguivar/Library/CloudStorage/GoogleDrive-eguivar.jose.d48@gmail.com/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/outputs"
+#   stable_rock_mask_rel: "/Users/eguivar/Library/CloudStorage/GoogleDrive-eguivar.jose.d48@gmail.com/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/masks/stable_rock.shp"
+
+# --- SERVIDOR DEBIAN (rclone mount or local sync) ---
+# paths:
+#   raw_rasters_rel: "/home/usuario/gdrive_sync/llojeta/data/raw"
+#   processed_data_rel: "/home/usuario/gdrive_sync/llojeta/data/processed"
+#   outputs_rel: "/home/usuario/gdrive_sync/llojeta/outputs"
+#   stable_rock_mask_rel: "/home/usuario/gdrive_sync/llojeta/data/masks/stable_rock.shp"
+
+# --- WINDOWS (Google Drive for Desktop) ---
+# paths:
+#   raw_rasters_rel: "G:/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/raw"
+#   processed_data_rel: "G:/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/processed"
+#   outputs_rel: "G:/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/outputs"
+#   stable_rock_mask_rel: "G:/Mi unidad/02_proyectos/investigacion/llojeta_glacier_analysis/llojeta_coregistration/data/masks/stable_rock.shp"
+
+# --- OVERRIDE PARAMETERS (optional) ---
+# parameters:
+#   pixel_size: 0.1
+#   nodata: -9999.0
+
+# coregistration:
+#   auto_tune:
+#     factors: [0.0, 0.5, 1.0, 1.2, 1.5, 1.8, 2.0]
+#     poly_orders: [1, 2]
+#     iterations_per_cycle: 2

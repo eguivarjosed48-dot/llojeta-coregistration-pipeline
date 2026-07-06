@@ -1,0 +1,19 @@
+name: llojeta-coreg
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - rasterio
+  - geopandas
+  - matplotlib
+  - pyyaml
+  - python-dotenv
+  - affine
+  - jupyterlab
+  - pip
+  - pip:
+      - xdem
+      - geoutils
+      - -e .

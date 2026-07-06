@@ -1,0 +1,13 @@
+# Pip fallback. rasterio/geopandas pull in GDAL/GEOS bindings — if you hit
+# build errors installing these with pip, use environment.yml (conda-forge)
+# instead, which ships pre-built binaries.
+numpy
+pandas
+rasterio
+geopandas
+xdem
+geoutils
+matplotlib
+pyyaml
+python-dotenv
+affine

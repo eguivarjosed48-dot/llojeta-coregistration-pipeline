@@ -1,44 +1,19 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this software or methodology, please cite it as below."
+title: "Glaciar Llojeta — DEM Co-registration & QC Pipeline"
+type: software
 authors:
-  - family-names: Eguivar
-    given-names: José M.
-    email: eguivar.jose.d48@gmail.com
-    affiliation: "Universidad Mayor de San Andrés (UMSA), La Paz, Bolivia"
-    orcid: "https://orcid.org/0000-0000-0000-0000"  # Add your ORCID if available
-title: "Llojetta Coregistration Pipeline: Nuth & Kääb DEM alignment with Deramp optimization for Glaciar Llojeta"
+  - family-names: "Eguivar Duran"
+    given-names: "José Mauricio"
+    affiliation: "Universidad Mayor de San Andrés (UMSA), PETAENG"
+repository-code: "https://github.com/eguivarjosed48-dot/llojeta-coregistration-pipeline"
+license: MIT
 version: 0.1.0
-date-released: 2026-01-15
-url: "https://github.com/eguivarjosed48-dot/llojeta-coregistration-pipeline"
-license: "MIT"
+date-released: "2026-07-05"
 keywords:
-  - "glaciology"
-  - "dem-coregistration"
-  - "nuth-kaab"
-  - "geodetic-mass-balance"
-  - "uav-photogrammetry"
-  - "xdem"
-  - "bolivia"
-  - "cordillera-real"
-references:
-  - type: article
-    title: "Co-registration and bias corrections of satellite elevation data sets for quantifying glacier thickness change"
-    authors:
-      - family-names: Nuth
-        given-names: Christoph
-      - family-names: Kääb
-        given-names: Andreas
-    journal: "The Cryosphere"
-    volume: 5
-    issue: 1
-    pages: "271-290"
-    year: 2011
-    doi: "10.5194/tc-5-271-2011"
-  - type: software
-    title: "xDEM: A Python package for DEM analysis"
-    authors:
-      - family-names: Hugonnet
-        given-names: Romain
-      - family-names: et al.
-    url: "https://github.com/GlacioHack/xdem"
-    year: 2023
+  - photogrammetry
+  - glaciology
+  - DEM co-registration
+  - Nuth and Kaab
+  - remote sensing
+  - UAV

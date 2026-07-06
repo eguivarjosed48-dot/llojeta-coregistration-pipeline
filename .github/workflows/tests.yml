@@ -1,0 +1,23 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        # rasterio ships manylinux wheels on PyPI, so plain pip works in CI
+        # even though conda-forge is the recommended path for local dev.
+        run: pip install pandas rasterio pytest
+      - name: Run unit tests
+        # PYTHONPATH avoids needing the full editable install (which pulls in
+        # xdem/geoutils) just to test the pure inventory-parsing logic.
+        run: PYTHONPATH=src pytest tests/ -v

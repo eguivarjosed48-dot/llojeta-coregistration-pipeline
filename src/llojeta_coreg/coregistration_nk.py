@@ -28,10 +28,11 @@ def coregister_dem_nk_deramp(dem_base, dem_target, mask_raster, factor_giro=1.0,
         nk.fit(dem_base, dem_temp, inlier_mask=mask_raster)
         dem_temp = nk.apply(dem_temp)
         
-        if "shift_x" in nk.meta.get("outputs", {}):
-            total_dx += nk.meta["outputs"]["shift_x"]
-            total_dy += nk.meta["outputs"]["shift_y"]
-            total_dz += nk.meta["outputs"]["shift_z"]
+        affine_out = nk.meta.get("outputs", {}).get("affine", {})
+        if "shift_x" in affine_out:
+             total_dx += affine_out["shift_x"]
+             total_dy += affine_out["shift_y"]
+             total_dz += affine_out["shift_z"]
 
         dr = xdem.coreg.Deramp(poly_order=poly_order)
         dr.fit(dem_base, dem_temp, inlier_mask=mask_raster)

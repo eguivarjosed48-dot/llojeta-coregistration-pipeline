@@ -9,7 +9,7 @@ from rasterio.errors import RasterioIOError
 
 def parse_raster_name(filename: str) -> dict:
     stem = Path(filename).stem
-    pattern = r'^(?P<epoch>\d{4}(?:_[A-Z])?)_(?P<product>DSM|Ortho)$'
+    pattern = r'^(?P<epoch>\d{4}(?:_[A-Z])?)_(?P<product>DSM|Ortho)(?:_\w+)?$'
     m = re.match(pattern, stem, flags=re.IGNORECASE)
 
     if not m:

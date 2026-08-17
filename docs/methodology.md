@@ -20,23 +20,40 @@ single geodetic reference.
    the master grid. Elevation differences over this mask should be zero in a
    perfectly registered pair — any residual there is registration error, not
    real elevation change.
-3. **Nuth & Kääb (2011) co-registration.** Iteratively estimates the
-   horizontal shift (dx, dy) and vertical offset (dz) that minimize the
-   aspect-dependent elevation residual over stable terrain.
-4. **Deramp.** A polynomial surface is fit to any residual large-scale tilt
-   remaining after Nuth & Kääb (common with older/less-controlled
-   photogrammetric blocks) and subtracted.
-5. **Auto-tuning.** Steps 3–4 are repeated for a small grid of deramp
-   "amplification" factors and polynomial orders
-   (`coregistration.auto_tune` in the config); whichever combination yields
-   the lowest NMAD (Normalized Median Absolute Deviation) on stable terrain
-   is kept.
-6. **Orthophoto alignment.** The same horizontal shift found for the DSM is
-   applied to that epoch's orthophoto, keeping DSM and Ortho spatially
-   consistent.
-7. **QC.** Notebook 02 recomputes stable-terrain statistics before/after and
-   produces histograms and 2D residual maps so misalignment can be diagnosed
-   visually, not just by a single summary number.
+3. **Nuth & Kääb (2011) co-registration — run to convergence, on its own.**
+   Iteratively estimates the horizontal shift (dx, dy) and vertical offset
+   (dz) that minimize the aspect-dependent elevation residual over stable
+   terrain (`coregistration.nk.iterations` in the config). This step is
+   fully decoupled from deramp: `coregister_nk()` returns a DSM and a
+   (dx, dy, dz) shift that never depend on whether deramp ends up being
+   applied afterwards.
+4. **Deramp — a separate, optional step.** A polynomial surface is fit to
+   any residual large-scale tilt remaining after Nuth & Kääb (common with
+   older/less-controlled photogrammetric blocks) and subtracted. Because an
+   aggressively-amplified deramp can *introduce* error rather than remove
+   it on some epochs, deramp is not assumed to help — it has to earn its
+   place.
+5. **Auto-tuning with a "no deramp" baseline.** `optimize_deramp()` grid-searches
+   deramp amplification factors and polynomial orders
+   (`coregistration.deramp.auto_tune` in the config) **and always includes
+   the NK-only DEM as a competing baseline.** Whichever candidate — some
+   deramp combination, or no deramp at all — yields the lowest NMAD
+   (Normalized Median Absolute Deviation) on stable terrain is kept. If no
+   deramp combination beats the NK-only baseline for a given epoch, deramp
+   is skipped for that epoch and the final product is the NK-only DSM.
+6. **Orthophoto alignment.** The same horizontal shift found by Nuth & Kääb
+   is applied to that epoch's orthophoto, keeping DSM and Ortho spatially
+   consistent. Deramp is a vertical surface correction and never touches
+   the orthophoto.
+7. **QC outputs.** Notebook 01 writes, per master epoch, a
+   `coregistration_stats_<master_epoch>.csv` (one row per epoch: dx/dy/dz
+   from NK, NMAD after NK alone, whether deramp was applied and with which
+   factor/poly_order, final NMAD, and the % improvement deramp contributed)
+   plus a `QA_Coregistration_Report_<master_epoch>.md` rendered from that
+   CSV for quick reading. Notebook 02 separately recomputes stable-terrain
+   statistics before/after and produces histograms and 2D residual maps so
+   misalignment can be diagnosed visually, not just by a single summary
+   number.
 
 ## Why NMAD, not RMSE
 

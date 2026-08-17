@@ -3,6 +3,31 @@ import xdem
 import geoutils as gu
 import warnings
 
+
+def coregister_nk(dem_base, dem_target, mask_raster, iterations=2):
+    """Pure Nuth & Kääb (2011) iterative co-registration. No deramp.
+
+    Returns the horizontally/vertically shifted DEM plus the accumulated
+    (dx, dy, dz) translation, independent of any later deramp step.
+    """
+    dem_temp = dem_target.copy()
+    total_dx, total_dy, total_dz = 0.0, 0.0, 0.0
+
+    for _ in range(iterations):
+        nk = xdem.coreg.NuthKaab(subsample=1)
+        nk.fit(dem_base, dem_temp, inlier_mask=mask_raster)
+        dem_temp = nk.apply(dem_temp)
+
+        shift = nk.meta.get("outputs", {}).get("affine", {})
+        if "shift_x" in shift:
+            total_dx += shift["shift_x"]
+            total_dy += shift["shift_y"]
+            total_dz += shift["shift_z"]
+
+    stats = {"dx": total_dx, "dy": total_dy, "dz": total_dz}
+    return dem_temp, stats
+
+
 def amplify_deramp_parameters(deramp_model, factor_giro=1.0):
     if "outputs" not in deramp_model.meta:
         return deramp_model
@@ -19,79 +44,79 @@ def amplify_deramp_parameters(deramp_model, factor_giro=1.0):
 
     return deramp_model
 
-def coregister_dem_nk_deramp(dem_base, dem_target, mask_raster, factor_giro=1.0, poly_order=1, iterations=2):
-    dem_temp = dem_target.copy()
-    total_dx, total_dy, total_dz = 0.0, 0.0, 0.0
 
-    for i in range(iterations):
-        nk = xdem.coreg.NuthKaab(subsample=1)
-        nk.fit(dem_base, dem_temp, inlier_mask=mask_raster)
-        dem_temp = nk.apply(dem_temp)
-        
-        affine_out = nk.meta.get("outputs", {}).get("affine", {})
-        if "shift_x" in affine_out:
-             total_dx += affine_out["shift_x"]
-             total_dy += affine_out["shift_y"]
-             total_dz += affine_out["shift_z"]
+def apply_deramp(dem_base, dem_target, mask_raster, poly_order=1, factor_giro=1.0):
+    """Fit-and-apply a single polynomial deramp against dem_base over mask_raster."""
+    dr = xdem.coreg.Deramp(poly_order=poly_order)
+    dr.fit(dem_base, dem_target, inlier_mask=mask_raster)
+    dr = amplify_deramp_parameters(dr, factor_giro=factor_giro)
+    return dr.apply(dem_target)
 
-        dr = xdem.coreg.Deramp(poly_order=poly_order)
-        dr.fit(dem_base, dem_temp, inlier_mask=mask_raster)
-        dr = amplify_deramp_parameters(dr, factor_giro=factor_giro)
-        dem_temp = dr.apply(dem_temp)
 
-    nk_final = xdem.coreg.NuthKaab(subsample=1)
-    nk_final.fit(dem_base, dem_temp, inlier_mask=mask_raster)
-    dem_final = nk_final.apply(dem_temp)
-    
-    if "shift_x" in nk_final.meta.get("outputs", {}):
-        total_dx += nk_final.meta["outputs"]["shift_x"]
-        total_dy += nk_final.meta["outputs"]["shift_y"]
-        total_dz += nk_final.meta["outputs"]["shift_z"]
-
-    stats_final = {'total_dx': total_dx, 'total_dy': total_dy, 'total_dz': total_dz}
-    return dem_final, stats_final
-
-def optimize_deramp_factor(dem_base, dem_target, mask_raster, search_factors=[0.0, 1.0], search_orders=[1], iterations=2):
-    best_factor, best_poly = None, None
-    best_nmad = float('inf')
-    best_dem, best_stats = None, None
-    tuning_log = []
-
-    print(f"   🔍 Iniciando Auto-Tuning Acoplado. Factores: {search_factors} | Grados: {search_orders}")
-
+def _mask_to_array(mask_raster):
     if isinstance(mask_raster, gu.Raster):
-        mask_array = mask_raster.data.filled(False).squeeze()
-    else:
-        mask_array = np.array(mask_raster).squeeze()
+        return mask_raster.data.filled(False).squeeze()
+    return np.array(mask_raster).squeeze()
 
+
+def _nmad_over_mask(dem_base, dem_candidate, mask_array):
+    """Reprojects dem_candidate onto dem_base's grid and computes NMAD of the
+    elevation residual over the stable-terrain mask. Returns (nmad, dem_aligned)."""
+    dem_aligned = dem_candidate.reproject(dem_base, resampling="bilinear")
+    ddem_array = (dem_base - dem_aligned).data.squeeze()
+
+    diffs = ddem_array[mask_array]
+    diffs_clean = diffs[np.isfinite(diffs)]
+
+    nmad = xdem.spatialstats.nmad(diffs_clean) if len(diffs_clean) > 0 else float("inf")
+    return nmad, dem_aligned
+
+
+def optimize_deramp(dem_base, dem_nk, mask_raster, search_factors, search_orders):
+    """Auto-tunes deramp (factor x poly_order) on top of an already
+    NK-corrected DEM.
+
+    The "sin deramp" baseline — dem_nk exactly as it came out of
+    coregister_nk, just reprojected onto dem_base's grid — is always
+    evaluated as a competitor. If no factor/poly_order combination beats it
+    on NMAD, deramp is skipped: best_factor/best_poly come back as None and
+    the returned DEM is the NK-only result. Deramp is therefore genuinely
+    optional per epoch, not a step forced onto every product.
+
+    Returns: (best_dem, best_factor, best_poly, best_nmad, nmad_nk_baseline, tuning_log)
+    """
+    mask_array = _mask_to_array(mask_raster)
+
+    nmad_baseline, dem_baseline_aligned = _nmad_over_mask(dem_base, dem_nk, mask_array)
+    print(f"   🪨 NMAD solo-NK (baseline sin deramp): {nmad_baseline:.4f}m")
+
+    tuning_log = [{"poly_order": None, "factor": None, "nmad": nmad_baseline}]
+    best_dem = dem_baseline_aligned
+    best_factor, best_poly, best_nmad = None, None, nmad_baseline
+
+    print(f"   🔍 Auto-Tuning Deramp. Factores: {search_factors} | Grados: {search_orders}")
     for order in search_orders:
         print(f"     ► Evaluando Polinomio de Grado {order}...")
         for factor in search_factors:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                dem_temp, stats_temp = coregister_dem_nk_deramp(
-                    dem_base, dem_target, mask_raster, 
-                    factor_giro=factor, poly_order=order, iterations=iterations
+                dem_deramped = apply_deramp(
+                    dem_base, dem_nk, mask_raster, poly_order=order, factor_giro=factor
                 )
-            
-            dem_temp_aligned = dem_temp.reproject(dem_base, resampling='bilinear')
-            ddem = dem_base - dem_temp_aligned
-            ddem_array = ddem.data.squeeze()
-            
-            rock_diffs = ddem_array[mask_array]
-            diffs_clean = rock_diffs[np.isfinite(rock_diffs)]
-            
-            current_nmad = xdem.spatialstats.nmad(diffs_clean) if len(diffs_clean) > 0 else float('inf')
-            print(f"      • Factor {factor}: NMAD = {current_nmad:.4f}m")
-            
-            tuning_log.append({'poly_order': order, 'factor': factor, 'nmad': current_nmad})
 
-            if current_nmad < best_nmad:
-                best_nmad = current_nmad
+            nmad, dem_aligned = _nmad_over_mask(dem_base, dem_deramped, mask_array)
+            print(f"      • Factor {factor}: NMAD = {nmad:.4f}m")
+            tuning_log.append({"poly_order": order, "factor": factor, "nmad": nmad})
+
+            if nmad < best_nmad:
+                best_nmad = nmad
                 best_factor = factor
                 best_poly = order
-                best_dem = dem_temp_aligned 
-                best_stats = stats_temp
+                best_dem = dem_aligned
 
-    print(f"   🏆 Ganador: Factor {best_factor} (Grado {best_poly}) | NMAD Final: {best_nmad:.4f}m")
-    return best_dem, best_stats, best_factor, best_poly, best_nmad, tuning_log
+    if best_factor is None:
+        print(f"   🏆 Ganador: sin deramp (NMAD {best_nmad:.4f}m, ningún deramp lo mejoró)")
+    else:
+        print(f"   🏆 Ganador: Factor {best_factor} (Grado {best_poly}) | NMAD Final: {best_nmad:.4f}m")
+
+    return best_dem, best_factor, best_poly, best_nmad, nmad_baseline, tuning_log

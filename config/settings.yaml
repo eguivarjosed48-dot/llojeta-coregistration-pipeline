@@ -25,11 +25,16 @@ files:
   analytical_master: "2017"  # Reference epoch for downstream mass-balance analysis (out of scope here)
 
 coregistration:
-  auto_tune:
-    # Search space for the coupled Nuth&Kääb + Deramp auto-tuning routine
-    factors: [0.0, 0.5, 1.0, 1.2, 1.5, 1.8, 2.0]
-    poly_orders: [1, 2]
-    iterations_per_cycle: 2
+  nk:
+    # Nuth & Kääb runs to convergence on its own, decoupled from deramp.
+    iterations: 2
+  deramp:
+    auto_tune:
+      # Deramp is evaluated as a competitor against the NK-only baseline —
+      # it's only kept if some (factor, poly_order) combination beats the
+      # baseline NMAD, otherwise the pipeline skips deramp for that epoch.
+      factors: [0.5, 1.0, 1.2, 1.5, 1.8, 2.0]
+      poly_orders: [1, 2]
 
 parameters:
   pixel_size: 0.1

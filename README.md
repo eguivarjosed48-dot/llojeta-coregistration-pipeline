@@ -19,13 +19,15 @@ self-contained, reproducible unit.
 | Notebook | Purpose |
 |---|---|
 | [`00_bootstrap.ipynb`](notebooks/00_bootstrap.ipynb) | Resolve environment/config, build a raster inventory, verify every epoch has a complete DSM+Ortho pair. |
-| [`01_coregistration_nuth_kaab.ipynb`](notebooks/01_coregistration_nuth_kaab.ipynb) | For each historical DSM, iteratively apply Nuth & Kääb + Deramp against a geodetic-master epoch over a stable-rock mask, auto-tuning the deramp factor/polynomial order by minimizing NMAD. Applies the resulting shift to the matching orthophoto. Emits a QC markdown report. |
+| [`01_coregistration_nuth_kaab.ipynb`](notebooks/01_coregistration_nuth_kaab.ipynb) | For each historical DSM, runs Nuth & Kääb to convergence against a geodetic-master epoch over a stable-rock mask, then evaluates deramp as a separate, optional step (auto-tuned factor/polynomial order, kept only if it beats the NK-only NMAD). Applies the NK horizontal shift to the matching orthophoto. Emits `coregistration_stats_<epoch>.csv` and a QC markdown report rendered from it. |
 | [`02_coregistration_evaluation.ipynb`](notebooks/02_coregistration_evaluation.ipynb) | Quantifies the improvement: NMAD/median before vs. after, comparative histograms, and 2D spatial residual maps over the stable-rock mask. |
 
-**Method in one line:** for each slave DSM, iteratively fit-and-apply Nuth & Kääb
-(horizontal/vertical shift) and a polynomial deramp over stable terrain, search
-a small grid of deramp factors/polynomial orders, keep whichever combination
-minimizes NMAD, then propagate the same horizontal shift to the paired orthophoto.
+**Method in one line:** for each slave DSM, fit-and-apply Nuth & Kääb
+(horizontal/vertical shift) to convergence over stable terrain; then, as a
+separate step, search a small grid of deramp factors/polynomial orders and
+compare each against a "no deramp" baseline, keeping whichever candidate
+minimizes NMAD — deramp is only applied if it actually helps; finally
+propagate the NK horizontal shift to the paired orthophoto.
 
 ## Project structure
 

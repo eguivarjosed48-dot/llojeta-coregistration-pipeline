@@ -72,6 +72,34 @@ def _nmad_over_mask(dem_base, dem_candidate, mask_array):
     return nmad, dem_aligned
 
 
+def nmad_of_raw(dem_base, dem_target_raw, mask_raster):
+    """NMAD of the untouched target DSM against the base, over mask_raster —
+    the "do nothing" baseline that any coregistration result (NK alone, or
+    NK+deramp) has to beat before it's adopted as the final product.
+
+    Returns (nmad, dem_aligned) — dem_aligned is dem_target_raw reprojected
+    onto dem_base's grid, with no shift applied, ready to be written out as
+    the final product if it wins.
+    """
+    mask_array = _mask_to_array(mask_raster)
+    return _nmad_over_mask(dem_base, dem_target_raw, mask_array)
+
+
+def choose_final_product(nmad_raw, dem_raw_aligned, nmad_corrected, dem_corrected):
+    """Coregistration is only adopted if it actually beats the raw, unshifted
+    baseline on NMAD over stable terrain — the same "only keep it if it
+    helps" rule already applied to deramp vs. NK-only, one level up. A weak
+    or noisy stable-rock mask can make Nuth & Kääb chase noise instead of a
+    real offset (observed on the Llojeta terrestrial 2016_A epoch: raw NMAD
+    0.399m vs. 0.531m after NK+deramp), so this is not a hypothetical case.
+
+    Returns (final_dem, coregistration_applied, final_nmad).
+    """
+    if nmad_corrected < nmad_raw:
+        return dem_corrected, True, nmad_corrected
+    return dem_raw_aligned, False, nmad_raw
+
+
 def optimize_deramp(dem_base, dem_nk, mask_raster, search_factors, search_orders):
     """Auto-tunes deramp (factor x poly_order) on top of an already
     NK-corrected DEM.

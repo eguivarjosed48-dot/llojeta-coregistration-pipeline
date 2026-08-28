@@ -41,19 +41,38 @@ single geodetic reference.
    (Normalized Median Absolute Deviation) on stable terrain is kept. If no
    deramp combination beats the NK-only baseline for a given epoch, deramp
    is skipped for that epoch and the final product is the NK-only DSM.
-6. **Orthophoto alignment.** The same horizontal shift found by Nuth & Kääb
-   is applied to that epoch's orthophoto, keeping DSM and Ortho spatially
-   consistent. Deramp is a vertical surface correction and never touches
-   the orthophoto.
-7. **QC outputs.** Notebook 01 writes, per master epoch, a
+6. **Raw baseline — the correction has to beat doing nothing.** The whole
+   point of steps 3-5 is to reduce NMAD on stable terrain, so that's also
+   the test applied to their combined result: `choose_final_product()`
+   compares the best NK(+deramp) NMAD against the NMAD of the *untouched*
+   raw DSM (just reprojected onto the master grid, no shift). Whichever is
+   lower is adopted as the final product; a tie favors the raw DSM. This
+   is the same "only keep it if it helps" rule as step 5, one level up —
+   and it isn't hypothetical: on the Llojeta terrestrial 2016_A epoch
+   (vs. master 2017), NK+deramp reached NMAD=0.531m while the raw DSM was
+   already at 0.399m over the same stable-rock mask. A weak/thin stable-rock
+   mask overlap gives Nuth & Kääb's aspect-dependent fit little real signal
+   to lock onto, so it can converge on noise instead of a genuine offset —
+   worth checking explicitly rather than assuming any correction is
+   automatically an improvement.
+7. **Orthophoto alignment.** If (and only if) coregistration was adopted in
+   step 6, the same horizontal shift found by Nuth & Kääb is applied to that
+   epoch's orthophoto, keeping DSM and Ortho spatially consistent. When the
+   raw DSM wins instead, the raw orthophoto is carried through unshifted.
+   Deramp is a vertical surface correction and never touches the orthophoto
+   either way.
+8. **QC outputs.** Notebook 01 writes, per master epoch, a
    `coregistration_stats_<master_epoch>.csv` (one row per epoch: dx/dy/dz
-   from NK, NMAD after NK alone, whether deramp was applied and with which
-   factor/poly_order, final NMAD, and the % improvement deramp contributed)
-   plus a `QA_Coregistration_Report_<master_epoch>.md` rendered from that
-   CSV for quick reading. Notebook 02 separately recomputes stable-terrain
+   found by NK, NMAD after NK alone, whether deramp was applied and with
+   which factor/poly_order, the raw-DSM NMAD, whether coregistration was
+   ultimately adopted, and the final NMAD/% improvement vs. raw) plus a
+   `QA_Coregistration_Report_<master_epoch>.md` rendered from that CSV for
+   quick reading. Notebook 02 separately recomputes stable-terrain
    statistics before/after and produces histograms and 2D residual maps so
    misalignment can be diagnosed visually, not just by a single summary
-   number.
+   number — it's the notebook 02 check that first caught the 2016_A case
+   above, since notebook 01's own CSV only compares NK-only vs. NK+deramp
+   and never against doing nothing.
 
 ## Why NMAD, not RMSE
 
